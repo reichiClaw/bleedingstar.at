@@ -38,6 +38,8 @@ return [
     ],
     'discogs' => [
         'label_id' => 316841,
+        // Required: Discogs answers anonymous requests with HTTP 401. Create a personal access
+        // token at https://www.discogs.com/settings/developers (any Discogs account) and paste it.
         'token' => '',
         'user_agent' => 'BleedingStarCatalog/1.0 +https://www.bleedingstar.at',
         'allow_label_ids' => [316841],

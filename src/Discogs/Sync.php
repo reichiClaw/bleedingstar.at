@@ -52,7 +52,7 @@ final class Sync
                 } catch (DiscogsException $e) {
                     $stats['errors']++;
                     $stats['message'] = $e->getMessage();
-                    if ($e->isQuota()) {
+                    if ($e->stopsRun()) {
                         break 2;
                     }
                 }
@@ -95,7 +95,7 @@ final class Sync
             } catch (DiscogsException $e) {
                 $stats['errors']++;
                 $stats['message'] = $e->getMessage();
-                if ($e->isQuota()) {
+                if ($e->stopsRun()) {
                     break;
                 }
                 continue;

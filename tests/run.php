@@ -371,6 +371,17 @@ $boom = new FixtureDiscogs([
 $quota = (new Sync($db, $boom, $discogsConfig))->importLabel(false, 1);
 check($quota['errors'] === 1 && str_contains($quota['message'], 'quota'), 'quota stops the import without deleting rows');
 check($db->one('SELECT id FROM releases WHERE id=?', [$legacyId]) !== null, 'existing release remains after a failed import');
+$denied = new DiscogsException('Discogs requires a personal access token (HTTP 401)', 401, false);
+check($denied->isAuth() && $denied->stopsRun() && !$denied->isQuota(), 'a 401 from Discogs stops the run like a quota, without counting as one');
+check(!(new DiscogsException('Discogs HTTP 404', 404, false))->stopsRun(), 'a missing release does not stop the run');
+$deniedClient = new FixtureDiscogs([
+    $listPath => ['pagination' => ['pages' => 1], 'releases' => [['id' => 90001], ['id' => 90002], ['id' => 90003]]],
+    '/releases/90001' => $denied,
+    '/releases/90002' => $denied,
+    '/releases/90003' => $denied,
+]);
+$deniedStats = (new Sync($db, $deniedClient, $discogsConfig))->importLabel(false, 1);
+check($deniedStats['errors'] === 1 && str_contains($deniedStats['message'], 'personal access token'), 'the first 401 ends the Discogs import with a hint about the token: ' . $deniedStats['message']);
 
 $lockA = new Lock(app_root() . '/storage/locks/catalog.lock');
 $lockB = new Lock(app_root() . '/storage/locks/catalog.lock');
@@ -1050,6 +1061,16 @@ check(str_contains($syncReady, 'Die Spotify-Zugangsdaten sind eingetragen.'), 't
 check(!str_contains($syncReady, 'sobald die Zugangsdaten eingetragen sind'), 'the sync page drops the missing-credentials caveat once Spotify is configured');
 check(str_contains($syncReady, 'name="action" value="run"') && str_contains($syncReady, 'Cron starten'), 'the sync page has a button that starts the cron job');
 check(!str_contains($syncReady, '/jobs/run'), 'the sync page does not print the cron URL');
+check(!str_contains($syncReady, 'discogs.com/settings/developers'), 'the sync page shows no Discogs warning while the token question is open');
+$discogsToken = false;
+ob_start();
+include app_root() . '/templates/admin/sync.php';
+$syncNoDiscogs = (string) ob_get_clean();
+check(str_contains($syncNoDiscogs, 'HTTP&nbsp;401') && str_contains($syncNoDiscogs, 'discogs.com/settings/developers'), 'without a Discogs token the sync page explains the 401 and where to get a token');
+$discogsToken = true;
+ob_start();
+include app_root() . '/templates/admin/sync.php';
+check(!str_contains((string) ob_get_clean(), 'discogs.com/settings/developers'), 'with a Discogs token the warning is gone');
 $spotifyConfigured = false;
 ob_start();
 include app_root() . '/templates/admin/sync.php';

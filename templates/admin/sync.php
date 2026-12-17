@@ -5,6 +5,9 @@
   <?php else: ?>
     <p>Spotify ist noch nicht eingerichtet. Jeder Lauf geht Discogs, Deezer, Apple Music und den Discogs-Cache durch. Spotify kommt dazu, sobald die Zugangsdaten eingetragen sind.</p>
   <?php endif; ?>
+  <?php if (isset($discogsToken) && !$discogsToken): ?>
+    <p class="error" role="alert">Discogs antwortet ohne Zugangsdaten nur noch mit HTTP&nbsp;401. Unter <a href="https://www.discogs.com/settings/developers" rel="noopener noreferrer">discogs.com/settings/developers</a> einen „Personal access token“ erzeugen und in <code>config.php</code> bei <code>'discogs' =&gt; 'token'</code> eintragen. Bis dahin liefern Discogs und der Discogs-Cache Fehler; Deezer, Apple Music und Spotify laufen weiter.</p>
+  <?php endif; ?>
   <p class="note">„Cron starten“ führt denselben Lauf sofort aus wie der geplante Cron. Er beginnt jedes Mal bei einer anderen Quelle, damit das Zeitbudget von 180&nbsp;s fair verteilt ist. Die Seite wartet, bis der Lauf fertig ist. Für Links und Cover gilt Spotify vor Apple Music, dann Deezer, dann Discogs. Hochgeladene und archivierte Cover bleiben.</p>
   <p class="note">„Sync anfordern“ legt nur eine Job-Datei an. Der nächste Cron-Lauf verarbeitet sie, ebenso die CLI:</p>
   <pre>php bin/sync-releases.php</pre>
