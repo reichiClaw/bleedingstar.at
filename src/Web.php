@@ -19,6 +19,12 @@ final class Web
         if ($method === 'HEAD') {
             $method = 'GET';
         }
+        // A NUL byte never belongs in a path; file functions throw a ValueError on it (realpath()
+        // today, is_file() and friends as of PHP 8.6), so such a request is a plain 404.
+        if (str_contains($path, "\0")) {
+            $this->notFound();
+            return;
+        }
         if ($path === '/setup') {
             $this->setup($method);
             return;
