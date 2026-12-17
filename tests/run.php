@@ -1108,6 +1108,12 @@ ob_start();
 include app_root() . '/templates/layout.php';
 $layoutHtml = (string) ob_get_clean();
 check(str_contains($layoutHtml, 'data-grain="static"'), 'a static grain setting reaches the page');
+$web = new App\Web(app_config(), $catalog, new App\ContentRepository($db), new App\Mailer('test@example.test'));
+$_SERVER['REQUEST_URI'] = '/media/x';
+ob_start();
+@$web->dispatch('GET', "/media/\0x"); // header() warnings: the CLI test has already printed
+$nulHtml = (string) ob_get_clean();
+check(str_contains($nulHtml, 'Nicht gefunden'), 'a path with a NUL byte is a 404 and never reaches the file system (PHP 8.6 ValueError)');
 $done = App\Admin::syncResultMessage(['status' => 'ok', 'line' => "sync-releases run created=0 updated=1 reviews=0 skipped=0 errors=0\n"]);
 check(str_starts_with($done, 'Der Job ist durchgelaufen.') && str_contains($done, 'updated=1'), 'a finished job is reported with its counts');
 
