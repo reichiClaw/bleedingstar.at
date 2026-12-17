@@ -565,6 +565,7 @@ final class Admin
             'runs' => $runs,
             'pending' => $pending,
             'spotifyConfigured' => Spotify\Links::configured(source_config($this->config, 'spotify')),
+            'discogsToken' => trim((string) ($this->config['discogs']['token'] ?? '')) !== '',
             'title' => 'Sync',
         ]);
     }

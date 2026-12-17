@@ -70,6 +70,16 @@ class Client
                 sleep(max(1, $retryAfter ?: $attempt * 2));
                 continue;
             }
+            if ($status === 401 || $status === 403) {
+                // Discogs no longer answers anonymous requests; every call needs a personal access token.
+                throw new DiscogsException(
+                    $token === ''
+                        ? 'Discogs requires a personal access token (HTTP ' . $status . '); create one at discogs.com/settings/developers and set discogs.token in config.php'
+                        : 'Discogs rejected the token (HTTP ' . $status . '); check discogs.token in config.php',
+                    $status,
+                    false
+                );
+            }
             if ($status >= 400) {
                 throw new DiscogsException('Discogs HTTP ' . $status, $status, false);
             }
